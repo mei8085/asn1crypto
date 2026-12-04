@@ -24,6 +24,14 @@ else:
     from io import BytesIO
 
 
+# The single bytes that bytes.splitlines() treats as a line boundary, in
+# addition to the two-byte CRLF sequence. Unlike str.splitlines(), the bytes
+# implementation only recognizes line feed (0x0A) and carriage return (0x0D).
+# Used to derive the content of each line (without the line ending) while
+# still tracking its byte offset.
+_LINE_END_BYTES = frozenset((b'\n', b'\r'))
+
+
 def detect(byte_string):
     """
     Detect if a byte string seems to contain a PEM-encoded block
@@ -109,12 +117,21 @@ def armor(type_name, der_bytes, headers=None):
     return output.getvalue()
 
 
-def _unarmor(pem_bytes):
+def _unarmor(pem_bytes, offsets=False):
     """
     Convert a PEM-encoded byte string into one or more DER-encoded byte strings
 
     :param pem_bytes:
         A byte string of the PEM-encoded data
+
+    :param offsets:
+        If True, each yielded tuple also includes the byte offsets of the PEM
+        block in pem_bytes, as two ints forming a half-open range
+        [block_start, block_end). The slice pem_bytes[block_start:block_end] is
+        the exact, unmodified PEM block, from the start of the BEGIN line
+        through the end of the END line (including its line ending, when one
+        is present in the input). Any explanatory text or other PEM blocks are
+        not part of the range.
 
     :raises:
         ValueError - when the pem_bytes do not appear to be PEM-encoded bytes
@@ -124,7 +141,9 @@ def _unarmor(pem_bytes):
         der_bytes). The object_type is a unicode string of what is between
         "-----BEGIN " and "-----". Examples include: "CERTIFICATE",
         "PUBLIC KEY", "PRIVATE KEY". The headers is a dict containing any lines
-        in the form "Name: Value" that are right after the begin line.
+        in the form "Name: Value" that are right after the begin line. When
+        offsets is True, a 5-element tuple is yielded instead:
+        (object_type, headers, der_bytes, block_start, block_end).
     """
 
     if not isinstance(pem_bytes, byte_cls):
@@ -144,8 +163,29 @@ def _unarmor(pem_bytes):
     found_start = False
     found_end = False
 
-    for line in pem_bytes.splitlines(False):
+    # Byte offset of the current line in pem_bytes. When offsets is True,
+    # block_start records the start of the BEGIN line of the current block.
+    line_start_offset = 0
+    block_start = None
+
+    # Keep the line endings so byte positions can be tracked, while deriving
+    # the line content without its line ending. The line content is the same
+    # bytes that splitlines(False) would produce, so parsing behavior is
+    # unchanged regardless of whether offsets were requested.
+    for raw_line in pem_bytes.splitlines(True):
+        line = raw_line
+        line_end_offset = line_start_offset + len(raw_line)
+
+        # Strip exactly one line boundary - matching bytes.splitlines(),
+        # which recognizes CRLF as a single boundary and the single bytes in
+        # _LINE_END_BYTES as individual boundaries.
+        if raw_line[-2:] == b'\r\n':
+            line = raw_line[:-2]
+        elif raw_line[-1:] in _LINE_END_BYTES:
+            line = raw_line[:-1]
+
         if line == b'':
+            line_start_offset = line_end_offset
             continue
 
         if state == "trash":
@@ -153,11 +193,14 @@ def _unarmor(pem_bytes):
             # into in a parsed format above each PEM block
             type_name_match = re.match(b'^(?:---- |-----)BEGIN ([A-Z0-9 ]+)(?: ----|-----)', line)
             if not type_name_match:
+                line_start_offset = line_end_offset
                 continue
             object_type = type_name_match.group(1).decode('ascii')
 
             found_start = True
             state = 'headers'
+            block_start = line_start_offset
+            line_start_offset = line_end_offset
             continue
 
         if state == 'headers':
@@ -167,6 +210,7 @@ def _unarmor(pem_bytes):
                 decoded_line = line.decode('ascii')
                 name, value = decoded_line.split(':', 1)
                 headers[name] = value.strip()
+                line_start_offset = line_end_offset
                 continue
 
         if state == 'body':
@@ -177,16 +221,25 @@ def _unarmor(pem_bytes):
                     base64_data = str(base64_data)
                 der_bytes = base64.b64decode(base64_data)
 
-                yield (object_type, headers, der_bytes)
+                if offsets:
+                    # The range covers the BEGIN line through the END line,
+                    # including the END line's line ending when present.
+                    yield (object_type, headers, der_bytes, block_start, line_end_offset)
+                else:
+                    yield (object_type, headers, der_bytes)
 
                 state = 'trash'
                 headers = {}
                 base64_data = bytearray()
                 object_type = None
+                block_start = None
                 found_end = True
+                line_start_offset = line_end_offset
                 continue
 
             base64_data += line
+
+        line_start_offset = line_end_offset
 
     if not found_start or not found_end:
         raise ValueError(unwrap(
@@ -197,7 +250,7 @@ def _unarmor(pem_bytes):
         ))
 
 
-def unarmor(pem_bytes, multiple=False):
+def unarmor(pem_bytes, multiple=False, offsets=False):
     """
     Convert a PEM-encoded byte string into a DER-encoded byte string
 
@@ -207,6 +260,16 @@ def unarmor(pem_bytes, multiple=False):
     :param multiple:
         If True, function will return a generator
 
+    :param offsets:
+        If True, each result also includes the byte offsets of the PEM block
+        in pem_bytes, as two ints forming a half-open range [block_start,
+        block_end). The slice pem_bytes[block_start:block_end] is the exact,
+        unmodified PEM block from the BEGIN line through the END line, so the
+        evidence can always be pointed back at the original input. Explanatory
+        text and any other PEM blocks are excluded from the range. With the
+        default of False, the return values remain 3-element tuples exactly as
+        before.
+
     :raises:
         ValueError - when the pem_bytes do not appear to be PEM-encoded bytes
 
@@ -215,10 +278,12 @@ def unarmor(pem_bytes, multiple=False):
         a unicode string of what is between "-----BEGIN " and "-----". Examples
         include: "CERTIFICATE", "PUBLIC KEY", "PRIVATE KEY". The headers is a
         dict containing any lines in the form "Name: Value" that are right
-        after the begin line.
+        after the begin line. When offsets is True, a 5-element tuple is
+        returned (or yielded, when multiple is True) instead:
+        (object_name, headers, der_bytes, block_start, block_end).
     """
 
-    generator = _unarmor(pem_bytes)
+    generator = _unarmor(pem_bytes, offsets=offsets)
 
     if not multiple:
         return next(generator)

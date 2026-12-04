@@ -1,5 +1,16 @@
 # changelog
 
+## dev
+
+ - Added an `offsets` keyword argument to `pem.unarmor()`. When `True`, each
+   result includes the byte offsets of the PEM block in the input, as a
+   half-open range `[block_start, block_end)`. The slice
+   `pem_bytes[block_start:block_end]` is the exact, unmodified PEM block from
+   the BEGIN line through the END line, excluding explanatory text and other
+   blocks, so decoded data can be traced back to the original evidence. The
+   default behavior and 3-element tuple results are unchanged, and malformed
+   or incomplete input is still rejected with a `ValueError`.
+
 ## 1.5.1
 
  - Handle RSASSA-PSS in `keys.PrivateKeyInfo.bit_size` and
