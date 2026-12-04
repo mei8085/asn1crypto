@@ -169,6 +169,7 @@ def test_classes():
     from .test_init import InitTests
     from .test_keys import KeysTests
     from .test_ocsp import OCSPTests
+    from .test_pdf import RevocationArchivalStructureTests, RevocationArchiveIndexTests
     from .test_pem import PEMTests
     from .test_pkcs12 import PKCS12Tests
     from .test_tsp import TSPTests
@@ -185,6 +186,8 @@ def test_classes():
         InitTests,
         KeysTests,
         OCSPTests,
+        RevocationArchivalStructureTests,
+        RevocationArchiveIndexTests,
         PEMTests,
         PKCS12Tests,
         TSPTests,

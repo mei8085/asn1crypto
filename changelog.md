@@ -1,5 +1,21 @@
 # changelog
 
+## Unreleased
+
+ - Added `pdf.revocation_archive_index()` for indexing the revocation proofs
+   (CRLs, OCSP responses and other revocation information) embedded in CMS
+   revocation archival attributes. Each proof is recorded by category with its
+   raw evidence bytes and a location path that resolves back to the encoding
+   of the originating CMS attribute. Recognizable proofs are summarized with
+   structured information; content that cannot be interpreted is retained
+   verbatim with an `unparseable` or `unknown_format` state. Indexing never
+   modifies the original message and does not perform any revocation validity
+   checking.
+ - Added the RFC 3852 `revocation_info_archival` attribute OID
+   (`1.2.840.113549.1.9.16.2.22`) to `cms.CMSAttributeType`, mapped to the same
+   `pdf.RevocationInfoArchival` value set as the existing Adobe
+   `adobe_revocation_info_archival` OID
+
 ## 1.5.1
 
  - Handle RSASSA-PSS in `keys.PrivateKeyInfo.bit_size` and
