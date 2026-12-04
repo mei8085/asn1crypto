@@ -1,0 +1,52 @@
+{
+  "cert_request_default": false,
+  "full_accuracy_response": {
+    "accuracy_micros": 100,
+    "accuracy_millis": 500,
+    "accuracy_seconds": 2,
+    "file": "response_alpha_full.der",
+    "ordering": true,
+    "request": "request_alpha.der"
+  },
+  "generated_by": "tests/fixtures/tsp_binding offline generator (not shipped; see repository task history)",
+  "generation_window_utc": {
+    "end": "2026-12-04T16:27:43.241484Z",
+    "start": "2026-12-04T16:27:41.183172Z"
+  },
+  "hash_algorithm": "sha256",
+  "partial_accuracy_response": {
+    "accuracy_micros": null,
+    "accuracy_millis": null,
+    "accuracy_seconds": 3,
+    "clock_precision_digits": 3,
+    "file": "response_beta_partial.der",
+    "ordering": false,
+    "request": "request_beta.der"
+  },
+  "policy_oid": "1.2.3.4.5",
+  "rejection_response": {
+    "contains_token": false,
+    "fail_info_bit": 2,
+    "fail_info_name": "bad_request",
+    "file": "response_rejection.der",
+    "pki_status_decimal": 2,
+    "pki_status_name": "rejection"
+  },
+  "requests": {
+    "alpha": {
+      "data_file": "data_alpha.bin",
+      "foreign_response": "response_beta.der",
+      "message_imprint_sha256_hex": "4ecae593f7c0e6bd7f510abc4c65b662cc117388e0e2dc40a7248857ea9eafe6",
+      "nonce_decimal": 81985529216486895,
+      "paired_response": "response_alpha.der"
+    },
+    "beta": {
+      "data_file": "data_beta.bin",
+      "foreign_response": "response_alpha.der",
+      "message_imprint_sha256_hex": "3ebd0fc0889c58235bc499f34c32129c3df01be96cb03e02a630dca1e7c7acff",
+      "nonce_decimal": 18364758544493064720,
+      "paired_response": "response_beta.der"
+    }
+  },
+  "rfc": "RFC 3161"
+}
