@@ -1,0 +1,98 @@
+{
+  "path": "/srv/fb2/mei8085/0769-asn1crypto-4-8ec42e2d/tests/fixtures/mozilla-generated-by-openssl.pkcs7.der",
+  "size": 4247,
+  "sha256": "904272d0f9760149108cdc5ed38b4a9d3043be7946a97aa89a439a68e2f4a646",
+  "outer_content_type": "signed_data",
+  "top_dump_byte_identical_without_mutation": true,
+  "signed_data_version": "v1",
+  "digest_algorithms": [
+    "sha1"
+  ],
+  "signer_count": 1,
+  "signers": [
+    {
+      "signer_index": 0,
+      "version": "v1",
+      "sid_type": "?",
+      "sid_native": "OrderedDict({'issuer': OrderedDict({'country_name': 'US', 'state_or_province_name': 'CA', 'locality_name': 'Mountain View', 'organization_name': 'Addons Test Signing', 'common_name': 'test.addons.sign",
+      "digest_algorithm": "sha1",
+      "signature_algorithm": "rsassa_pkcs1v15",
+      "signature_len": 512,
+      "signature_sha256": "f51afe5015fac56b3603df2696b5fa06f2efd096d2f5145f4ecf44de7270a024",
+      "signed_attrs_present": true,
+      "sa_class": 2,
+      "sa_tag": 0,
+      "sa_implicit": true,
+      "sa_tlv_len": 95,
+      "sa_first_octet": "0xa0",
+      "sa_header_hex": "a05d",
+      "sa_length_form": "short-form (93)",
+      "sa_dump_matches_cached_slices": true,
+      "sa_occurrences_in_message": 1,
+      "sa_offset_start": 3621,
+      "sa_offset_end": 3716,
+      "sa_offset_range": "3621-3716",
+      "sa_tlv_sha256": "95b4075ebca5b5e04cf0b9f6a581774b355651d5e0ac94173a669e32d6ce9e9f",
+      "reconstruction": "replace first octet 0xA0 (IMPLICIT [0]) with 0x31 (SET OF, RFC 5652 5.4)",
+      "signed_input_tag": "0x31",
+      "signed_input_len": 95,
+      "signed_input_sha256": "de2197c9fda93448bdc692bf8e2e4972d8da22d70345caf5ab63e820b40d3826",
+      "signed_input_prefix_hex": "315d301806092a864886f70d",
+      "candidate_sha256": {
+        "rfc5652_set_0x31": "de2197c9fda93448bdc692bf8e2e4972d8da22d70345caf5ab63e820b40d3826",
+        "wire_implicit_a0": "95b4075ebca5b5e04cf0b9f6a581774b355651d5e0ac94173a669e32d6ce9e9f",
+        "sequence_0x30_substitution": "cf10cbfa1e4af89562f36870c281224d24845a38e4e2ea3cd69d04173b8fc42b",
+        "attrs_contents_only": "08b18fcf3b79d3a697b40fb00d1b2e6b32de3e312e17f951d9e73bb424e5fb94"
+      },
+      "attr_count": 3,
+      "attr_order_on_wire": [
+        "content_type",
+        "signing_time",
+        "message_digest"
+      ],
+      "attr_encoding_order_is_der_sorted": true,
+      "signed_attrs_tlv_is_der_canonical": true,
+      "sa_force_reencode_identical": null,
+      "signed_content_type_attr": "data",
+      "message_digest_attr_hex": "764a16ad8f86cbb83c6ddd889b1129248118710c",
+      "econtent_present": false,
+      "content_digest_check": "skipped: detached signature, eContent absent",
+      "cert_candidates": 2,
+      "verifications": [
+        {
+          "cert_index": 0,
+          "subject": "CN={02b860db-e71f-48d2-a5a0-82072a93d33c},ST=CA,O=Addons Testing,L=Mountain View,C=US,OU=Testing",
+          "issuer": "1.2.840.113549.1.9.1=opsec\\+stagerootaddons@mozilla.com,CN=test.addons.signing.root.ca,O=Addons Test Signing,L=Mountain View,ST=CA,C=US",
+          "serial": "1498181554500",
+          "candidate_results": {
+            "rfc5652_set_0x31": true,
+            "wire_implicit_a0": false,
+            "sequence_0x30_substitution": false,
+            "attrs_contents_only": false
+          }
+        },
+        {
+          "cert_index": 1,
+          "subject": "1.2.840.113549.1.9.1=opsec\\+stagerootaddons@mozilla.com,CN=test.addons.signing.root.ca,O=Addons Test Signing,L=Mountain View,ST=CA,C=US",
+          "issuer": "1.2.840.113549.1.9.1=opsec\\+stagerootaddons@mozilla.com,CN=test.addons.signing.root.ca,O=Addons Test Signing,L=Mountain View,ST=CA,C=US",
+          "serial": "1",
+          "candidate_results": {
+            "rfc5652_set_0x31": false,
+            "wire_implicit_a0": false,
+            "sequence_0x30_substitution": false,
+            "attrs_contents_only": false
+          }
+        }
+      ],
+      "matched_preimages": [
+        {
+          "cert_index": 0,
+          "subject": "CN={02b860db-e71f-48d2-a5a0-82072a93d33c},ST=CA,O=Addons Testing,L=Mountain View,C=US,OU=Testing",
+          "preimage": "rfc5652_set_0x31"
+        }
+      ],
+      "signature_valid_with_available_cert": true,
+      "any_candidate_verifies": true
+    }
+  ]
+}

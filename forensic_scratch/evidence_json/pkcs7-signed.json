@@ -1,0 +1,91 @@
+{
+  "path": "/srv/fb2/mei8085/0769-asn1crypto-4-8ec42e2d/tests/fixtures/pkcs7-signed.der",
+  "size": 2046,
+  "sha256": "7b21cfdd4c3bb14dafd0979fdfb6cb2a8cbf0bfc7207eeec3a02ea76dcce6dc9",
+  "outer_content_type": "signed_data",
+  "top_dump_byte_identical_without_mutation": true,
+  "signed_data_version": "v1",
+  "digest_algorithms": [
+    "sha256"
+  ],
+  "signer_count": 1,
+  "signers": [
+    {
+      "signer_index": 0,
+      "version": "v1",
+      "sid_type": "?",
+      "sid_native": "OrderedDict({'issuer': OrderedDict({'country_name': 'US', 'state_or_province_name': 'Massachusetts', 'locality_name': 'Newbury', 'organization_name': 'Codex Non Sufficit LC', 'organizational_unit_name",
+      "digest_algorithm": "sha256",
+      "signature_algorithm": "rsassa_pkcs1v15",
+      "signature_len": 256,
+      "signature_sha256": "ef21406194bd90709c87300600a4d5f463de1e4addbd6f1dc5b7e94a7c056398",
+      "signed_attrs_present": true,
+      "sa_class": 2,
+      "sa_tag": 0,
+      "sa_implicit": true,
+      "sa_tlv_len": 231,
+      "sa_first_octet": "0xa0",
+      "sa_header_hex": "a081e4",
+      "sa_length_form": "long-form 1 octet(s), length=228, minimal-DER",
+      "sa_dump_matches_cached_slices": true,
+      "sa_occurrences_in_message": 1,
+      "sa_offset_start": 1540,
+      "sa_offset_end": 1771,
+      "sa_offset_range": "1540-1771",
+      "sa_tlv_sha256": "333ef28219f866acda7256300f01090f848cbd70ee626bf30667ec0ef830f4b2",
+      "reconstruction": "replace first octet 0xA0 (IMPLICIT [0]) with 0x31 (SET OF, RFC 5652 5.4)",
+      "signed_input_tag": "0x31",
+      "signed_input_len": 231,
+      "signed_input_sha256": "7ac63c59264528585f6ccb2be76e5bf081997757ce765ab2c769e4aff75d1595",
+      "signed_input_prefix_hex": "3181e4301806092a864886f7",
+      "candidate_sha256": {
+        "rfc5652_set_0x31": "7ac63c59264528585f6ccb2be76e5bf081997757ce765ab2c769e4aff75d1595",
+        "wire_implicit_a0": "333ef28219f866acda7256300f01090f848cbd70ee626bf30667ec0ef830f4b2",
+        "sequence_0x30_substitution": "e8b468fbab7b2d412da6db22d1162d37ea11884e55e3d781563e00fab4af2c8a",
+        "attrs_contents_only": "ac32ecd75b62823d3ca138cd19eb0eb96d845558b10fa21eaf471400eb3c9404"
+      },
+      "attr_count": 4,
+      "attr_order_on_wire": [
+        "content_type",
+        "signing_time",
+        "message_digest",
+        "smime_capabilities"
+      ],
+      "attr_encoding_order_is_der_sorted": true,
+      "signed_attrs_tlv_is_der_canonical": true,
+      "sa_force_reencode_identical": null,
+      "signed_content_type_attr": "data",
+      "message_digest_attr_hex": "52882547155b2d5044680524c8715acc62283617b768eea11290964f94aedb79",
+      "econtent_present": true,
+      "econtent_len": 49,
+      "econtent_sha256": "52882547155b2d5044680524c8715acc62283617b768eea11290964f94aedb79",
+      "econtent_preview": "b'This is the message to encapsulate in PKCS#7/CMS\\n'",
+      "content_digest_matches_message_digest_attr": true,
+      "content_digest_computed_hex": "52882547155b2d5044680524c8715acc62283617b768eea11290964f94aedb79",
+      "cert_candidates": 1,
+      "verifications": [
+        {
+          "cert_index": 0,
+          "subject": "1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US",
+          "issuer": "1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US",
+          "serial": "13683582341504654466",
+          "candidate_results": {
+            "rfc5652_set_0x31": true,
+            "wire_implicit_a0": false,
+            "sequence_0x30_substitution": false,
+            "attrs_contents_only": false
+          }
+        }
+      ],
+      "matched_preimages": [
+        {
+          "cert_index": 0,
+          "subject": "1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US",
+          "preimage": "rfc5652_set_0x31"
+        }
+      ],
+      "signature_valid_with_available_cert": true,
+      "any_candidate_verifies": true
+    }
+  ]
+}

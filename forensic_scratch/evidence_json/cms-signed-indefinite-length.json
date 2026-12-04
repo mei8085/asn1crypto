@@ -1,0 +1,91 @@
+{
+  "path": "/srv/fb2/mei8085/0769-asn1crypto-4-8ec42e2d/tests/fixtures/cms-signed-indefinite-length.der",
+  "size": 59507,
+  "sha256": "be986c0fe52ad691194b4fa578498dec1d037df9427bfd68453536b2eb6c3543",
+  "outer_content_type": "signed_data",
+  "top_dump_byte_identical_without_mutation": false,
+  "signed_data_version": "v1",
+  "digest_algorithms": [
+    "sha256"
+  ],
+  "signer_count": 1,
+  "signers": [
+    {
+      "signer_index": 0,
+      "version": "v1",
+      "sid_type": "?",
+      "sid_native": "OrderedDict({'issuer': OrderedDict({'country_name': 'IT', 'organization_name': 'Postecom S.p.A.', 'organizational_unit_name': 'Certification Authority', 'common_name': 'Postecom CA3'}), 'serial_number",
+      "digest_algorithm": "sha256",
+      "signature_algorithm": "rsassa_pkcs1v15",
+      "signature_len": 256,
+      "signature_sha256": "ce240056ff9b8b14982b800f5e9f54844ac2525087d2c76d3b4cea05334e09b2",
+      "signed_attrs_present": true,
+      "sa_class": 2,
+      "sa_tag": 0,
+      "sa_implicit": true,
+      "sa_tlv_len": 280,
+      "sa_first_octet": "0xa0",
+      "sa_header_hex": "a0820114",
+      "sa_length_form": "long-form 2 octet(s), length=276, minimal-DER",
+      "sa_dump_matches_cached_slices": true,
+      "sa_occurrences_in_message": 1,
+      "sa_offset_start": 58947,
+      "sa_offset_end": 59227,
+      "sa_offset_range": "58947-59227",
+      "sa_tlv_sha256": "8619df7f457c4bd486545ecf15c6a5ac81ec4a956de6d201f981caff1a18b0e2",
+      "reconstruction": "replace first octet 0xA0 (IMPLICIT [0]) with 0x31 (SET OF, RFC 5652 5.4)",
+      "signed_input_tag": "0x31",
+      "signed_input_len": 280,
+      "signed_input_sha256": "fff41e80b01dfb80766b48088a27acd1a1de77f1c0cf1d17e6d9ca37124924b1",
+      "signed_input_prefix_hex": "31820114301806092a864886",
+      "candidate_sha256": {
+        "rfc5652_set_0x31": "fff41e80b01dfb80766b48088a27acd1a1de77f1c0cf1d17e6d9ca37124924b1",
+        "wire_implicit_a0": "8619df7f457c4bd486545ecf15c6a5ac81ec4a956de6d201f981caff1a18b0e2",
+        "sequence_0x30_substitution": "5af915e9ea01255aee0e6c2e4bddaf17f82cb0435f7892427a0764bb0b942d53",
+        "attrs_contents_only": "4b0e858fed30b05bdd16b28f34b2bfb99bf64f8500cfae72730aaa1a2e241566"
+      },
+      "attr_count": 4,
+      "attr_order_on_wire": [
+        "content_type",
+        "signing_time",
+        "message_digest",
+        "1.2.840.113549.1.9.16.2.47"
+      ],
+      "attr_encoding_order_is_der_sorted": true,
+      "signed_attrs_tlv_is_der_canonical": true,
+      "sa_force_reencode_identical": null,
+      "signed_content_type_attr": "data",
+      "message_digest_attr_hex": "7593221394182bb9b04ad16b7ac1bf846a04794f9127c3d15e56d369a7cc0d5d",
+      "econtent_present": true,
+      "econtent_len": 57310,
+      "econtent_sha256": "3fbbe77442c195103aee024788a7b1a99d93e8b749af069896d0b8d60e44b565",
+      "econtent_preview": "b'<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<referti id_report=\"1784\" versione_report'",
+      "content_digest_matches_message_digest_attr": false,
+      "content_digest_computed_hex": "3fbbe77442c195103aee024788a7b1a99d93e8b749af069896d0b8d60e44b565",
+      "cert_candidates": 1,
+      "verifications": [
+        {
+          "cert_index": 0,
+          "subject": "2.5.4.12=RESP CONSERVAZIONE SOSTITUTIVA,2.5.4.46=3616620,2.5.4.4=SENSIDONI,2.5.4.42=FABIO,2.5.4.5=IT:SNSFBA64A26H501V,CN=SENSIDONI FABIO,O=POSTECOM S.P.A./05838841004,C=IT",
+          "issuer": "CN=Postecom CA3,OU=Certification Authority,O=Postecom S.p.A.,C=IT",
+          "serial": "1041121",
+          "candidate_results": {
+            "rfc5652_set_0x31": true,
+            "wire_implicit_a0": false,
+            "sequence_0x30_substitution": false,
+            "attrs_contents_only": false
+          }
+        }
+      ],
+      "matched_preimages": [
+        {
+          "cert_index": 0,
+          "subject": "2.5.4.12=RESP CONSERVAZIONE SOSTITUTIVA,2.5.4.46=3616620,2.5.4.4=SENSIDONI,2.5.4.42=FABIO,2.5.4.5=IT:SNSFBA64A26H501V,CN=SENSIDONI FABIO,O=POSTECOM S.P.A./05838841004,C=IT",
+          "preimage": "rfc5652_set_0x31"
+        }
+      ],
+      "signature_valid_with_available_cert": true,
+      "any_candidate_verifies": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "path": "/srv/fb2/mei8085/0769-asn1crypto-4-8ec42e2d/tests/fixtures/cms-signed-digested.der",
+  "size": 1864,
+  "sha256": "710a3225bf92709ccf94d532e14d3f673d6f4511e64ae56056934826c417f5e7",
+  "outer_content_type": "signed_data",
+  "top_dump_byte_identical_without_mutation": true,
+  "signed_data_version": "v2",
+  "digest_algorithms": [
+    "sha256"
+  ],
+  "signer_count": 1,
+  "signers": [
+    {
+      "signer_index": 0,
+      "version": "v1",
+      "sid_type": "?",
+      "sid_native": "OrderedDict({'issuer': OrderedDict({'country_name': 'US', 'state_or_province_name': 'Massachusetts', 'locality_name': 'Newbury', 'organization_name': 'Codex Non Sufficit LC', 'organizational_unit_name",
+      "digest_algorithm": "sha256",
+      "signature_algorithm": "rsassa_pkcs1v15",
+      "signature_len": 256,
+      "signature_sha256": "1ed8703dc9d7182e373d38d9b7ac538ace07e003a9bb661a573465263577ea48",
+      "signed_attrs_present": false
+    }
+  ]
+}

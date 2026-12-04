@@ -1,0 +1,33 @@
+== baseline ==
+wire A0 TLV : a069301806092a864886f70d010903310b06092a864886f70d010701301c06092a864886f70d010905310f170d3135303533303133313233385a302f06092a864886f70d01090431220420a130e287905a58157a44547ab9bcaed300f3ec3e97ff032079349d62aa20a51d
+child order : ['3018', '301c', '302f'] lengths [26, 30, 49]
+P(31) sha256 0dcae99284b0d99e58439206054ba29224abcadfcf3102576c34e7e4fb6868f3 verify: True
+P(30) sha256 684ea467d64f6701b217cfa046c868d7bcb1bbf77705bf7569b68d40fe580bef verify: False
+
+== variant 1: non-canonical SET order (swap attribute 0 and 2) ==
+shuffled wire: a069302f06092a864886 ...
+semantic map equal to original: True
+asn1crypto re-encode of parsed shuffled set == canonical P31? False
+original signature verifies over shuffled-order preimage: False (expected False)
+
+== variant 2: non-minimal long-form length (a0 69 -> a0 82 00 69) ==
+non-minimal preimage prefix: 3182006930180609 len 109
+parser accepts; untouched .dump() preserves non-minimal header: True
+force re-encode canonicalizes to minimal: True
+original signature verifies over non-minimal-length preimage: False (expected False)
+
+== variant 3: fresh re-encode from parsed typed objects ==
+fresh CMSAttributes dump tag=0x31 len=107; equals P31: True; verifies: True
+parsed sa.dump() (no mutation) equals original A0 wire slice: True
+whole ContentInfo.dump() equals original file: True
+
+== variant 4: mutation changes the set (append an extra attribute) ==
+mutated dump differs from preserved original: True
+mutated field dump first byte 0xa0; original signature over mutated set verifies: False (expected False)
+
+== content digest vs attribute (two different commitments) ==
+eContent (50 bytes): b'This is the message to encapsulate in PKCS#7/CMS\r\n'
+sha256(eContent) == message_digest attribute: True
+signed content_type attribute: data | encap eContentType: data
+
+ALL EXPERIMENTS COMPLETE

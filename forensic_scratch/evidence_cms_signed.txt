@@ -1,0 +1,56 @@
+path:                                                /srv/fb2/mei8085/0769-asn1crypto-4-8ec42e2d/tests/fixtures/cms-signed.der
+size:                                                1919
+sha256:                                              43b1ca637ba72735c80b360e2dcb12c42b2bc0261cb00d483545b6bcad8e19ad
+outer_content_type:                                  signed_data
+top_dump_byte_identical_without_mutation:            True
+signed_data_version:                                 v1
+digest_algorithms = ['sha256']
+signer_count:                                        1
+signers:
+  signer_index:                                        0
+  version:                                             v1
+  sid_type:                                            ?
+  sid_native:                                          OrderedDict({'issuer': OrderedDict({'country_name': 'US', 'state_or_province_name': 'Massachusetts', 'locality_name': 'Newbury', 'organization_name': 'Codex Non Sufficit LC', 'organizational_unit_name
+  digest_algorithm:                                    sha256
+  signature_algorithm:                                 rsassa_pkcs1v15
+  signature_len:                                       256
+  signature_sha256:                                    44a2f1755fac2aaa21d8cefe1ed5e1dfdb5cb7cf430573cbfd73a2b8f92c8e59
+  signed_attrs_present:                                True
+  sa_class:                                            2
+  sa_tag:                                              0
+  sa_implicit:                                         True
+  sa_tlv_len:                                          107
+  sa_first_octet:                                      0xa0
+  sa_header_hex:                                       a069
+  sa_length_form:                                      short-form (105)
+  sa_dump_matches_cached_slices:                       True
+  sa_occurrences_in_message:                           1
+  sa_offset_start:                                     1537
+  sa_offset_end:                                       1644
+  sa_offset_range:                                     1537-1644
+  sa_tlv_sha256:                                       7b6a32d1f34e0338d5be3e28f01461da92daec26528300465bd673978e617b10
+  reconstruction:                                      replace first octet 0xA0 (IMPLICIT [0]) with 0x31 (SET OF, RFC 5652 5.4)
+  signed_input_tag:                                    0x31
+  signed_input_len:                                    107
+  signed_input_sha256:                                 0dcae99284b0d99e58439206054ba29224abcadfcf3102576c34e7e4fb6868f3
+  signed_input_prefix_hex:                             3169301806092a864886f70d
+  candidate_sha256 = {'rfc5652_set_0x31': '0dcae99284b0d99e58439206054ba29224abcadfcf3102576c34e7e4fb6868f3', 'wire_implicit_a0': '7b6a32d1f34e0338d5be3e28f01461da92daec26528300465bd673978e617b10', 'sequence_0x30_substitution': '684ea467d64f6701b217cfa046c868d7bcb1bbf77705bf7569b68d40fe580bef', 'attrs_contents_only': '5a6fd20955ae64fe6b7ad0632c94b1d4b4e04c0ec2f4b515ea481d907acc194d'}
+  attr_count:                                          3
+  attr_order_on_wire = ['content_type', 'signing_time', 'message_digest']
+  attr_encoding_order_is_der_sorted:                   True
+  signed_attrs_tlv_is_der_canonical:                   True
+  sa_force_reencode_identical:                         None
+  signed_content_type_attr:                            data
+  message_digest_attr_hex:                             a130e287905a58157a44547ab9bcaed300f3ec3e97ff032079349d62aa20a51d
+  econtent_present:                                    True
+  econtent_len:                                        50
+  econtent_sha256:                                     a130e287905a58157a44547ab9bcaed300f3ec3e97ff032079349d62aa20a51d
+  econtent_preview:                                    b'This is the message to encapsulate in PKCS#7/CMS\r\n'
+  content_digest_matches_message_digest_attr:          True
+  content_digest_computed_hex:                         a130e287905a58157a44547ab9bcaed300f3ec3e97ff032079349d62aa20a51d
+  cert_candidates:                                     1
+  verifications:
+    - {'cert_index': 0, 'subject': '1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US', 'issuer': '1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US', 'serial': '13683582341504654466', 'candidate_results': {'rfc5652_set_0x31': True, 'wire_implicit_a0': False, 'sequence_0x30_substitution': False, 'attrs_contents_only': False}}
+  matched_preimages = [{'cert_index': 0, 'subject': '1.2.840.113549.1.9.1=will@codexns.io,CN=Will Bond,OU=Testing,O=Codex Non Sufficit LC,L=Newbury,ST=Massachusetts,C=US', 'preimage': 'rfc5652_set_0x31'}]
+  signature_valid_with_available_cert:                 True
+  any_candidate_verifies:                              True
