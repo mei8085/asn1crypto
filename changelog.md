@@ -1,5 +1,19 @@
 # changelog
 
+## Unreleased
+
+ - Added reviewable representations of certificate policy statements for
+   offline human audit: `x509.CertificatePolicies.reviewable()`,
+   `x509.PolicyInformation.reviewable()`,
+   `x509.PolicyQualifierInfo.reviewable()`, `x509.UserNotice.reviewable()`,
+   `x509.NoticeReference.reviewable()` and `x509.DisplayText.reviewable()`,
+   plus the `x509.Certificate.certificate_policies_review` convenience
+   property. These preserve the original hierarchy and ordering of policies
+   and their qualifiers, retain ASN.1 text encodings alongside decoded text,
+   and keep unknown or uninterpretable content with its OID and hex-encoded
+   DER bytes. They are read-only, never re-encode the certificate, and only
+   describe policy statements without asserting any trust validation.
+
 ## 1.5.1
 
  - Handle RSASSA-PSS in `keys.PrivateKeyInfo.bit_size` and

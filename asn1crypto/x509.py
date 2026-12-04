@@ -17,6 +17,7 @@ from __future__ import unicode_literals, division, absolute_import, print_functi
 
 from contextlib import contextmanager
 from encodings import idna  # noqa
+import binascii
 import hashlib
 import re
 import socket
@@ -59,6 +60,7 @@ from .core import (
     VisibleString,
     VOID,
 )
+from .core import _UNIVERSAL_SPECS
 from .keys import PublicKeyInfo
 from .util import int_to_bytes, int_from_bytes, inet_ntop, inet_pton
 
@@ -1593,6 +1595,70 @@ class CRLDistributionPoints(SequenceOf):
     _child_spec = DistributionPoint
 
 
+def _policy_hex(byte_string):
+    """
+    Hex-encodes a byte string in a way that is compatible with both Python 2
+    and Python 3, returning a unicode string.
+
+    :param byte_string:
+        A byte string
+
+    :return:
+        A unicode string of lowercase hexadecimal characters
+    """
+
+    return binascii.hexlify(byte_string).decode('ascii')
+
+
+def _policy_raw_qualifier(policy_qualifier_info):
+    """
+    Recovers the original DER encoding and, when determinable, the ASN.1 type
+    name of a PolicyQualifierInfo qualifier value that could not be
+    interpreted. The data is read from the parsed structure without triggering
+    the failing spec, so nothing is re-encoded and the certificate is not
+    mutated.
+
+    :param policy_qualifier_info:
+        A PolicyQualifierInfo object whose qualifier is unknown or
+        uninterpretable
+
+    :return:
+        An OrderedDict with keys "der" (a unicode string of hex-encoded DER
+        bytes for the qualifier value) and "asn1_type" (a unicode string type
+        name, or None when not determinable)
+    """
+
+    policy_qualifier_info._parse_children()
+    raw_child = policy_qualifier_info.children[1]
+
+    # When the structure has not been fully built, the child is stored as a
+    # tuple of (class_, method, tag, header, contents, trailer, ...)
+    if isinstance(raw_child, tuple):
+        raw_der = raw_child[3] + raw_child[4] + raw_child[5]
+        tag = raw_child[2]
+        spec = raw_child[6] if len(raw_child) > 6 else None
+        if spec is not None and spec is not Any and spec.__name__ != 'Any':
+            asn1_type = spec.__name__
+        elif tag in _UNIVERSAL_SPECS:
+            # The generic Any wrapper discards the tag once built, so recover
+            # the actual ASN.1 type from the original universal tag number.
+            asn1_type = _UNIVERSAL_SPECS[tag].__name__
+        else:
+            asn1_type = None
+    else:
+        # An unknown qualifier identifier parses into an Any value whose raw
+        # encoding is available without invoking the value spec.
+        raw_der = raw_child._header + raw_child.contents + raw_child._trailer
+        asn1_type = raw_child.__class__.__name__
+        if asn1_type == 'Any':
+            asn1_type = None
+
+    return OrderedDict([
+        ('der', _policy_hex(raw_der)),
+        ('asn1_type', asn1_type),
+    ])
+
+
 class DisplayText(Choice):
     _alternatives = [
         ('ia5_string', IA5String),
@@ -1600,6 +1666,32 @@ class DisplayText(Choice):
         ('bmp_string', BMPString),
         ('utf8_string', UTF8String),
     ]
+
+    def reviewable(self):
+        """
+        Produces a reviewable representation of the display text that retains
+        the original ASN.1 string encoding alongside the decoded characters,
+        instead of only exposing the display string.
+
+        This method is read-only and never re-encodes or mutates the value.
+
+        :return:
+            An OrderedDict with the following keys:
+
+             - "encoding": a unicode string of the ASN.1 alternative name,
+               e.g. "utf8_string"
+             - "text": a unicode string of the decoded text
+             - "der": a unicode string of hex-encoded DER bytes of the
+               encoded text value, allowing the original encoding to be
+               traced back
+        """
+
+        chosen = self.chosen
+        return OrderedDict([
+            ('encoding', self.name),
+            ('text', chosen.native),
+            ('der', _policy_hex(chosen.dump())),
+        ])
 
 
 class NoticeNumbers(SequenceOf):
@@ -1612,12 +1704,61 @@ class NoticeReference(Sequence):
         ('notice_numbers', NoticeNumbers),
     ]
 
+    def reviewable(self):
+        """
+        Produces a reviewable representation of the notice reference, keeping
+        the original field order (organization then notice numbers).
+
+        This method is read-only and never re-encodes or mutates the value.
+
+        :return:
+            An OrderedDict with the following keys:
+
+             - "organization": an OrderedDict as returned by
+               DisplayText.reviewable()
+             - "notice_numbers": a list of integers, in their original order
+        """
+
+        return OrderedDict([
+            ('organization', self['organization'].reviewable()),
+            ('notice_numbers', [number.native for number in self['notice_numbers']]),
+        ])
+
 
 class UserNotice(Sequence):
     _fields = [
         ('notice_ref', NoticeReference, {'optional': True}),
         ('explicit_text', DisplayText, {'optional': True}),
     ]
+
+    def reviewable(self):
+        """
+        Produces a reviewable representation of a user notice qualifier,
+        preserving the original field order and distinguishing absent
+        optional fields from present ones.
+
+        This method is read-only and never re-encodes or mutates the value.
+
+        :return:
+            An OrderedDict with the following keys, in ASN.1 field order:
+
+             - "notice_ref": None when the optional field is absent,
+               otherwise an OrderedDict as returned by
+               NoticeReference.reviewable()
+             - "explicit_text": None when the optional field is absent,
+               otherwise an OrderedDict as returned by
+               DisplayText.reviewable()
+        """
+
+        notice_ref = self['notice_ref']
+        explicit_text = self['explicit_text']
+        return OrderedDict([
+            ('notice_ref', notice_ref.reviewable() if notice_ref is not VOID else None),
+            (
+                'explicit_text',
+                explicit_text.reviewable() if explicit_text is not VOID else None
+            ),
+        ])
 
 
 class PolicyQualifierId(ObjectIdentifier):
@@ -1639,6 +1780,99 @@ class PolicyQualifierInfo(Sequence):
         'user_notice': UserNotice,
     }
 
+    def reviewable(self):
+        """
+        Produces a reviewable representation of one policy qualifier, keeping
+        the qualifier attached to its own object identifier and preserving the
+        original qualifier ordering within a policy.
+
+        Known qualifier content is rendered in a readable form while retaining
+        the original text encoding. Unknown qualifier identifiers, and known
+        identifiers whose content cannot be interpreted, retain the original
+        object identifier and hex-encoded DER bytes so that nothing is silently
+        dropped. This method is read-only and never re-encodes or mutates the
+        certificate.
+
+        :return:
+            An OrderedDict with the following keys:
+
+             - "policy_qualifier_id": an OrderedDict with keys "name" (the
+               mapped name, or None when unknown) and "dotted" (the dotted
+               OID unicode string)
+             - "status": one of the following unicode strings:
+
+                * "present" - the qualifier identifier is known and its
+                  content was interpreted
+                * "unknown" - the qualifier identifier is not recognized;
+                  the raw content is provided
+                * "uninterpretable" - the qualifier identifier is known,
+                  but the content does not match the expected ASN.1 syntax;
+                  the raw content is provided
+
+             - "qualifier": present when status is "present". For a
+               certification practice statement, an OrderedDict with keys
+               "text" (the URI unicode string), "encoding" (the ASN.1 string
+               type name) and "der" (hex-encoded DER). For a user notice,
+               an OrderedDict as returned by UserNotice.reviewable()
+             - "raw": present when status is "unknown" or
+               "uninterpretable". An OrderedDict with keys "der"
+               (hex-encoded DER of the qualifier content) and, when
+               available, "asn1_type" (the ASN.1 type name that was
+               encountered)
+        """
+
+        qualifier_id = self['policy_qualifier_id']
+        dotted = qualifier_id.dotted
+        name = qualifier_id.native
+        if name == dotted:
+            name = None
+
+        output = OrderedDict([
+            ('policy_qualifier_id', OrderedDict([
+                ('name', name),
+                ('dotted', dotted),
+            ])),
+        ])
+
+        if name is None:
+            output['status'] = 'unknown'
+            output['raw'] = _policy_raw_qualifier(self)
+            return output
+
+        try:
+            qualifier = self['qualifier']
+            # A known qualifier identifier is built directly as its mapped
+            # type; only an unrecognized identifier stays wrapped in core.Any.
+            if isinstance(qualifier, Any):
+                parsed = qualifier.parsed
+            else:
+                parsed = qualifier
+        except (ValueError, TypeError):
+            # A known qualifier identifier whose content does not match its
+            # ASN.1 spec fails while the qualifier child is being built; the
+            # original encoding is retained instead of being dropped.
+            output['status'] = 'uninterpretable'
+            output['raw'] = _policy_raw_qualifier(self)
+            return output
+
+        if name == 'certification_practice_statement':
+            output['status'] = 'present'
+            output['qualifier'] = OrderedDict([
+                ('text', parsed.native),
+                ('encoding', parsed.__class__.__name__),
+                ('der', _policy_hex(parsed.dump())),
+            ])
+        elif name == 'user_notice':
+            output['status'] = 'present'
+            output['qualifier'] = parsed.reviewable()
+        else:
+            # A mapped identifier without an explicit rendering branch is not
+            # silently treated as absent: the original encoding is retained.
+            output['status'] = 'uninterpretable'
+            output['raw'] = _policy_raw_qualifier(self)
+
+        return output
+
 
 class PolicyQualifierInfos(SequenceOf):
     _child_spec = PolicyQualifierInfo
@@ -1656,9 +1890,84 @@ class PolicyInformation(Sequence):
         ('policy_qualifiers', PolicyQualifierInfos, {'optional': True})
     ]
 
+    def reviewable(self):
+        """
+        Produces a reviewable representation of one policy information entry,
+        keeping each policy together with its own qualifiers and preserving
+        their original order.
+
+        A policy without a policyQualifiers field is reported with a status of
+        "absent", which is distinct from qualifiers whose content could not be
+        interpreted. This method is read-only and never re-encodes or mutates
+        the certificate.
+
+        :return:
+            An OrderedDict with the following keys:
+
+             - "policy_identifier": an OrderedDict with keys "name" (the
+               mapped name, or None when unknown) and "dotted" (the dotted
+               OID unicode string)
+             - "qualifier_status": one of the following unicode strings:
+
+                * "absent" - the certificate does not include a
+                  policyQualifiers field for this policy
+                * "present" - one or more qualifiers are present
+
+             - "policy_qualifiers": an empty list when qualifier_status is
+               "absent", otherwise a list of OrderedDicts as returned by
+               PolicyQualifierInfo.reviewable(), in their original order
+        """
+
+        identifier = self['policy_identifier']
+        dotted = identifier.dotted
+        name = identifier.native
+        if name == dotted:
+            name = None
+
+        qualifiers = self['policy_qualifiers']
+        if qualifiers is VOID:
+            return OrderedDict([
+                ('policy_identifier', OrderedDict([
+                    ('name', name),
+                    ('dotted', dotted),
+                ])),
+                ('qualifier_status', 'absent'),
+                ('policy_qualifiers', []),
+            ])
+
+        return OrderedDict([
+            ('policy_identifier', OrderedDict([
+                ('name', name),
+                ('dotted', dotted),
+            ])),
+            ('qualifier_status', 'present'),
+            ('policy_qualifiers', [qualifier.reviewable() for qualifier in qualifiers]),
+        ])
+
 
 class CertificatePolicies(SequenceOf):
     _child_spec = PolicyInformation
+
+    def reviewable(self):
+        """
+        Produces a reviewable representation of the certificate policies
+        extension for offline human audit.
+
+        The output preserves the original hierarchy and ordering of policies
+        and their qualifiers. Known content is rendered readably while
+        retaining the original text encodings; unknown and uninterpretable
+        content retains its object identifier and hex-encoded DER bytes. The
+        representation only describes what the certificate states; it does not
+        assert that any policy or qualifier has been validated or trusted.
+        This method is read-only and never re-encodes or mutates the
+        certificate.
+
+        :return:
+            A list of OrderedDicts as returned by
+            PolicyInformation.reviewable(), in their original order
+        """
+
+        return [policy.reviewable() for policy in self]
 
 
 class PolicyMapping(Sequence):
@@ -2376,6 +2685,32 @@ class Certificate(Sequence):
         if not self._processed_extensions:
             self._set_extensions()
         return self._certificate_policies_value
+
+    @property
+    def certificate_policies_review(self):
+        """
+        Returns a reviewable representation of the certificate policies
+        extension for offline human audit.
+
+        The representation preserves the original hierarchy and ordering of
+        policies and their qualifiers. Known content is rendered readably
+        while retaining the original text encodings; unknown and
+        uninterpretable content retains its object identifier and hex-encoded
+        DER bytes. This only describes the policy statements carried in the
+        certificate; it does not perform or imply any trust validation of
+        those policies. The certificate is not modified or re-encoded.
+
+        :return:
+            None when the certificate has no certificate policies extension,
+            otherwise a list of OrderedDicts as returned by
+            CertificatePolicies.reviewable()
+        """
+
+        if not self._processed_extensions:
+            self._set_extensions()
+        if self._certificate_policies_value is None:
+            return None
+        return self._certificate_policies_value.reviewable()
 
     @property
     def policy_mappings_value(self):

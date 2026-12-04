@@ -4,6 +4,7 @@ from __future__ import unicode_literals, division, absolute_import, print_functi
 import unittest
 import sys
 import os
+import binascii
 from datetime import datetime
 
 from asn1crypto import x509, core, pem, util
@@ -3754,3 +3755,225 @@ class X509Tests(unittest.TestCase):
     def test_invalid_email_encoding(self):
         cert = self._load_cert("invalid_email_tag.pem")
         self.assertEqual('info@keyweb.de', cert.subject.native['email_address'])
+
+    def test_certificate_policies_review_none_without_extension(self):
+        cert = self._load_cert('keys/test-der.crt')
+
+        self.assertIsNone(cert.certificate_policies_review)
+
+    def test_certificate_policies_review_preserves_order_and_hierarchy(self):
+        cert = self._load_cert('lets_encrypt/letsencryptauthorityx1.pem')
+        original_der = cert.dump()
+
+        review = cert.certificate_policies_review
+
+        self.assertEqual(
+            ['2.23.140.1.2.1', '1.3.6.1.4.1.44947.1.1.1'],
+            [entry['policy_identifier']['dotted'] for entry in review]
+        )
+
+        first = review[0]
+        self.assertEqual('absent', first['qualifier_status'])
+        self.assertEqual([], first['policy_qualifiers'])
+        self.assertIsNone(first['policy_identifier']['name'])
+
+        second = review[1]
+        self.assertEqual('present', second['qualifier_status'])
+        self.assertEqual(1, len(second['policy_qualifiers']))
+        qualifier = second['policy_qualifiers'][0]
+        self.assertEqual('present', qualifier['status'])
+        self.assertEqual(
+            'certification_practice_statement',
+            qualifier['policy_qualifier_id']['name']
+        )
+        self.assertEqual(
+            '1.3.6.1.5.5.7.2.1',
+            qualifier['policy_qualifier_id']['dotted']
+        )
+        self.assertEqual('IA5String', qualifier['qualifier']['encoding'])
+        self.assertEqual(
+            'http://cps.root-x1.letsencrypt.org',
+            qualifier['qualifier']['text']
+        )
+        # The DER trace is the actual IA5String TLV from the certificate
+        self.assertEqual(
+            binascii.hexlify(
+                core.IA5String('http://cps.root-x1.letsencrypt.org').dump()
+            ).decode('ascii'),
+            qualifier['qualifier']['der']
+        )
+
+        # Reviewing must not mutate or re-encode the certificate
+        self.assertEqual(original_der, cert.dump())
+
+    def test_certificate_policies_review_any_policy_mapped_identifier(self):
+        cert = self._load_cert('geotrust_certs/GeoTrust_EV_SSL_CA_-_G4.cer')
+
+        review = cert.certificate_policies_review
+
+        self.assertEqual(1, len(review))
+        identifier = review[0]['policy_identifier']
+        self.assertEqual('any_policy', identifier['name'])
+        self.assertEqual('2.5.29.32.0', identifier['dotted'])
+
+    def test_certificate_policies_review_user_notice_text_encoding(self):
+        cert = self._load_cert('geotrust_certs/codex.crt')
+
+        review = cert.certificate_policies_review
+        user_notice = review[0]['policy_qualifiers'][1]
+
+        self.assertEqual('user_notice', user_notice['policy_qualifier_id']['name'])
+        self.assertEqual('present', user_notice['status'])
+        notice = user_notice['qualifier']
+        # An absent optional field is explicitly None, not dropped
+        self.assertIsNone(notice['notice_ref'])
+        explicit_text = notice['explicit_text']
+        # The ASN.1 encoding is retained alongside the display string
+        self.assertEqual('utf8_string', explicit_text['encoding'])
+        self.assertEqual(
+            'https://www.geotrust.com/resources/repository/legal',
+            explicit_text['text']
+        )
+        self.assertTrue(explicit_text['der'].startswith('0c'))
+
+    def test_certificate_policies_review_full_user_notice(self):
+        notice = x509.UserNotice({
+            'notice_ref': x509.NoticeReference({
+                'organization': x509.DisplayText(name='bmp_string', value='Example Org'),
+                'notice_numbers': [1, 2, 3],
+            }),
+            'explicit_text': x509.DisplayText(name='visible_string', value='Read the terms'),
+        })
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({
+                'policy_identifier': '2.23.140.1.1',
+                'policy_qualifiers': [
+                    x509.PolicyQualifierInfo({
+                        'policy_qualifier_id': 'user_notice',
+                        'qualifier': notice,
+                    })
+                ],
+            })
+        ])
+
+        review = policies.reviewable()
+        qualifier = review[0]['policy_qualifiers'][0]['qualifier']
+
+        self.assertEqual('bmp_string', qualifier['notice_ref']['organization']['encoding'])
+        self.assertEqual('Example Org', qualifier['notice_ref']['organization']['text'])
+        self.assertEqual([1, 2, 3], qualifier['notice_ref']['notice_numbers'])
+        self.assertEqual('visible_string', qualifier['explicit_text']['encoding'])
+        self.assertEqual('Read the terms', qualifier['explicit_text']['text'])
+
+    def test_certificate_policies_review_unknown_qualifier_keeps_raw(self):
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({
+                'policy_identifier': '1.2.3.4.5.6',
+                'policy_qualifiers': [
+                    x509.PolicyQualifierInfo({
+                        'policy_qualifier_id': '1.2.3.4.5.6.7.8.9',
+                        'qualifier': core.IA5String('mystery-value'),
+                    })
+                ],
+            })
+        ])
+        original_der = policies.dump()
+
+        review = policies.reviewable()
+        qualifier = review[0]['policy_qualifiers'][0]
+
+        self.assertEqual('unknown', qualifier['status'])
+        self.assertIsNone(qualifier['policy_qualifier_id']['name'])
+        self.assertEqual('1.2.3.4.5.6.7.8.9', qualifier['policy_qualifier_id']['dotted'])
+        self.assertEqual(
+            binascii.hexlify(
+                core.IA5String('mystery-value').dump()
+            ).decode('ascii'),
+            qualifier['raw']['der']
+        )
+        self.assertEqual('IA5String', qualifier['raw']['asn1_type'])
+        # No interpreted qualifier key is fabricated for unknown content
+        self.assertNotIn('qualifier', qualifier)
+        self.assertEqual(original_der, policies.dump())
+
+    def test_certificate_policies_review_uninterpretable_keeps_raw(self):
+        # A user_notice OID whose qualifier content is an IA5String instead of
+        # the required UserNotice SEQUENCE
+        malformed = x509.PolicyQualifierInfo.load(
+            binascii.unhexlify('300e06082b0601050507020216020401')
+        )
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({
+                'policy_identifier': '1.2.840.113549.1.1',
+                'policy_qualifiers': [malformed],
+            })
+        ])
+
+        review = policies.reviewable()
+        qualifier = review[0]['policy_qualifiers'][0]
+
+        self.assertEqual('uninterpretable', qualifier['status'])
+        self.assertEqual('user_notice', qualifier['policy_qualifier_id']['name'])
+        self.assertEqual('1.3.6.1.5.5.7.2.2', qualifier['policy_qualifier_id']['dotted'])
+        self.assertEqual('16020401', qualifier['raw']['der'])
+        self.assertEqual('UserNotice', qualifier['raw']['asn1_type'])
+        self.assertNotIn('qualifier', qualifier)
+
+    def test_certificate_policies_review_distinguishes_absent_from_uninterpretable(self):
+        malformed = x509.PolicyQualifierInfo.load(
+            binascii.unhexlify('300e06082b0601050507020216020401')
+        )
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({'policy_identifier': '2.23.140.1.2.2'}),
+            x509.PolicyInformation({
+                'policy_identifier': '1.2.840.113549.1.1',
+                'policy_qualifiers': [malformed],
+            }),
+        ])
+
+        review = policies.reviewable()
+
+        self.assertEqual('absent', review[0]['qualifier_status'])
+        self.assertEqual([], review[0]['policy_qualifiers'])
+        self.assertEqual('present', review[1]['qualifier_status'])
+        self.assertEqual(
+            'uninterpretable',
+            review[1]['policy_qualifiers'][0]['status']
+        )
+
+    def test_certificate_policies_review_unknown_policy_identifier(self):
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({'policy_identifier': '1.2.3.4.5.6'})
+        ])
+
+        review = policies.reviewable()
+        identifier = review[0]['policy_identifier']
+
+        self.assertIsNone(identifier['name'])
+        self.assertEqual('1.2.3.4.5.6', identifier['dotted'])
+
+    def test_certificate_policies_review_is_ordered(self):
+        cps_one = x509.PolicyQualifierInfo({
+            'policy_qualifier_id': 'certification_practice_statement',
+            'qualifier': core.IA5String('https://example.org/one'),
+        })
+        cps_two = x509.PolicyQualifierInfo({
+            'policy_qualifier_id': 'certification_practice_statement',
+            'qualifier': core.IA5String('https://example.org/two'),
+        })
+        policies = x509.CertificatePolicies([
+            x509.PolicyInformation({
+                'policy_identifier': '1.2.3.4.5.6',
+                'policy_qualifiers': [cps_one, cps_two],
+            }),
+            x509.PolicyInformation({'policy_identifier': '1.2.3.4.5.7'}),
+        ])
+
+        review = policies.reviewable()
+
+        self.assertEqual(['1.2.3.4.5.6', '1.2.3.4.5.7'],
+                         [entry['policy_identifier']['dotted'] for entry in review])
+        self.assertEqual(
+            ['https://example.org/one', 'https://example.org/two'],
+            [q['qualifier']['text'] for q in review[0]['policy_qualifiers']]
+        )
